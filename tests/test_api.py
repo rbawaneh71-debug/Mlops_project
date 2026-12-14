@@ -1,5 +1,6 @@
+from pathlib import Path
 
-
+import joblib
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -76,3 +77,34 @@ def test_prediction_consistency():
     assert first.status_code == 200
     assert second.status_code == 200
     assert first.json() == second.json()
+
+
+def test_model_loads():
+    model_path = (
+        Path(__file__).resolve().parents[1]
+        / "models"
+        / "car_model.joblib"
+    )
+
+    assert model_path.exists()
+
+    model = joblib.load(model_path)
+    assert hasattr(model, "predict_proba")
+
+
+def test_edge_case():
+    data = {
+        "buying": "vhigh",
+        "maint": "vhigh",
+        "doors": "2",
+        "persons": "2",
+        "lug_boot": "small",
+        "safety": "low",
+    }
+
+    response = client.post("/predict", json=data)
+
+    assert response.status_code == 200
+    assert response.json()["prediction"] in [
+        "unacc", "acc", "good", "vgood"
+    ]
