@@ -4,22 +4,19 @@
 
 ## Project Overview
 
-A machine learning service that predicts car acceptability
-based on six categorical features using a Random Forest
-classifier and FastAPI.
+A machine learning service that predicts car acceptability based on six categorical features using a Random Forest classifier and FastAPI.
 
 Developed for AI381 - Machine Learning Operations.
 
 ## Dataset
 
-- Source: UCI Car Evaluation Dataset
-- Records: 1728
-- Input features: 6
-- Missing values: 0
-- Classes: unacc, acc, good, vgood
+- **Source:** UCI Car Evaluation Dataset
+- **Records:** 1,728
+- **Input features:** 6
+- **Missing values:** 0
+- **Classes:** unacc, acc, good, vgood
 
-Dataset source:
-https://archive.ics.uci.edu/dataset/19/car+evaluation
+Dataset source: https://archive.ics.uci.edu/dataset/19/car+evaluation
 
 ## Model Performance
 
@@ -27,7 +24,8 @@ https://archive.ics.uci.edu/dataset/19/car+evaluation
 |---|---|
 | Algorithm | Random Forest |
 | Accuracy | 97.98% |
-| Macro F1-score | 97% |
+| Macro F1-score | 96.70% |
+| Weighted F1-score | 97.98% |
 | Training split | 80% |
 | Testing split | 20% |
 | Minimum accuracy threshold | 90% |
@@ -35,11 +33,10 @@ https://archive.ics.uci.edu/dataset/19/car+evaluation
 ## Quick Start with Docker
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/rbawaneh71-debug/mlops_project:3bff280
+docker run --rm -p 8000:8000 ghcr.io/rbawaneh71-debug/mlops_project:a75d9cb
 ```
 
-API documentation:
-http://localhost:8000/docs
+API documentation: http://localhost:8000/docs
 
 ## Local Setup
 
@@ -53,9 +50,9 @@ python -m uvicorn app.main:app --port 8000
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | / | Service information |
-| GET | /health | Health status |
-| POST | /predict | Car acceptability prediction |
+| GET | `/` | Service information |
+| GET | `/health` | Health status |
+| POST | `/predict` | Car acceptability prediction |
 
 ### Example Prediction
 
@@ -74,7 +71,11 @@ Example response:
 }
 ```
 
+*The response above is an illustrative example.*
+
 ## Testing
+
+Run the following commands:
 
 ```bash
 python train.py
@@ -82,10 +83,9 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-Latest local result: 12 tests passed.
+Latest local test result: **12 tests passed**.
 
-Tests cover API responses, input validation, model loading,
-edge cases, confidence range and prediction consistency.
+Tests cover API responses, input validation, model loading, edge cases, confidence range, and prediction consistency.
 
 ## Docker and Security
 
@@ -98,25 +98,110 @@ edge cases, confidence range and prediction consistency.
 
 ## CI/CD Pipeline
 
-GitHub Actions automatically performs:
+GitHub Actions runs automated validation when a pull request targets the `main` branch.
+
+The validation pipeline performs:
 
 1. Dependency installation
 2. Ruff linting
 3. Model training and quality validation
 4. Automated testing
-5. Docker image build on main
+
+When changes are pushed to `main`, the pipeline additionally performs:
+
+5. Docker image build
 6. Trivy security scan
-7. Image publishing to GHCR
+7. Image publishing to GitHub Container Registry (GHCR)
 
-Images are tagged with the short Git commit SHA.
-Third-party GitHub Actions are pinned to full commit SHAs.
+Docker images are tagged with the short Git commit SHA. Third-party GitHub Actions are pinned to full commit SHAs.
 
-## Remaining Project Components
+## MLflow Experiment Tracking
 
-- MLflow experiment tracking
-- Model promotion gate
-- Minikube deployment
-- GitOps manifests
-- Runbook
-- Architecture diagram
-- COST.md
+MLflow tracks model training experiments locally.
+
+Tracked information includes:
+
+- Model parameters and training configuration
+- Dataset information
+- Accuracy, macro F1-score, and weighted F1-score
+- Trained model artifact
+
+The tracking database uses local SQLite.
+
+Start the MLflow UI:
+
+```bash
+mlflow ui --host 127.0.0.1 --port 5000
+```
+
+Open http://127.0.0.1:5000 to view experiments.
+
+## Model Promotion Gate
+
+The project includes a model quality gate that checks the latest MLflow run.
+
+Run:
+
+```bash
+python scripts/promote_model.py
+```
+
+The script approves the model when its accuracy is at least 0.90. Otherwise, promotion is rejected.
+
+This is an initial quality gate; automated deployment to a model registry or production environment is not configured.
+
+## Kubernetes Deployment
+
+The application can be deployed locally using Minikube and Kustomize.
+
+Start Minikube:
+
+```bash
+minikube start --driver=docker
+```
+
+Apply Kubernetes resources:
+
+```bash
+kubectl apply -k k8s/
+```
+
+Check deployment status:
+
+```bash
+kubectl get pods
+kubectl get deployments,services
+kubectl rollout status deployment/car-evaluation-api
+```
+
+Access the service:
+
+```bash
+kubectl port-forward service/car-evaluation-service 8001:8000
+```
+
+Health check:
+
+```bash
+curl http://127.0.0.1:8001/health
+```
+
+The application was tested successfully on Minikube, including health checks and prediction requests.
+
+Kubernetes resources are managed using Kustomize. No Argo CD or Flux continuous reconciliation controller is currently configured.
+
+## Project Documentation
+
+- `RUNBOOK.md`: Operational instructions and troubleshooting.
+- `architecture.md`: Project architecture diagram.
+- `COST.md`: Infrastructure cost analysis.
+
+## Project Status
+
+- [x] MLflow experiment tracking
+- [x] Model promotion gate
+- [x] Minikube deployment
+- [x] Kubernetes and Kustomize manifests
+- [x] Runbook
+- [x] Architecture diagram
+- [x] Cost analysis
