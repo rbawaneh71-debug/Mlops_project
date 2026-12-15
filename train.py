@@ -1,5 +1,3 @@
-
-
 from pathlib import Path
 
 import joblib
@@ -56,7 +54,13 @@ def train():
 
     predictions = model.predict(X_test)
 
-    print("Accuracy:", accuracy_score(y_test, predictions))
+    accuracy = accuracy_score(y_test, predictions)
+
+    print("Accuracy:", accuracy)
+
+    if accuracy < 0.90:
+        raise RuntimeError("Model accuracy is below 90%")
+
     print(classification_report(y_test, predictions))
 
     model_dir = BASE_DIR / "models"

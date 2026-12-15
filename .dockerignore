@@ -9,3 +9,4 @@ __pycache__/
 .env
 .vscode/
 models/
+printf '\ntests/\n*.md\n' >> .dockerignore
