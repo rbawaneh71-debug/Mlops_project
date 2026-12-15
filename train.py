@@ -1,9 +1,11 @@
+
 from pathlib import Path
 
 import joblib
+import mlflow
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
@@ -20,55 +22,115 @@ COLUMNS = [
     "target",
 ]
 
+# MLflow tracking database
+TRACKING_URI = f"sqlite:///{(BASE_DIR / 'mlflow.db').as_posix()}"
+
+EXPERIMENT_NAME = "car-evaluation-experiment"
+ACCURACY_THRESHOLD = 0.90
+
 
 def train():
-    df = pd.read_csv(
-        BASE_DIR / "data" / "car.csv",
-        names=COLUMNS,
-        dtype=str,
-    )
+    mlflow.set_tracking_uri(TRACKING_URI)
+    mlflow.set_experiment(EXPERIMENT_NAME)
 
-    print("Dataset shape:", df.shape)
-    print("Missing values:", df.isnull().sum().sum())
+    with mlflow.start_run():
 
-    X = df.drop(columns=["target"])
-    y = df["target"]
+        # Load dataset
+        df = pd.read_csv(
+            BASE_DIR / "data" / "car.csv",
+            names=COLUMNS,
+            dtype=str,
+        )
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X,
-        y,
-        test_size=0.2,
-        random_state=42,
-        stratify=y,
-    )
+        print("Dataset shape:", df.shape)
+        print("Missing values:", df.isnull().sum().sum())
 
-    model = Pipeline([
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-        ("classifier", RandomForestClassifier(
-            n_estimators=200,
-            random_state=42,
-        )),
-    ])
+        X = df.drop(columns=["target"])
+        y = df["target"]
 
-    model.fit(X_train, y_train)
+        # Split dataset
+        test_size = 0.2
+        random_state = 42
 
-    predictions = model.predict(X_test)
+        X_train, X_test, y_train, y_test = train_test_split(
+            X,
+            y,
+            test_size=test_size,
+            random_state=random_state,
+            stratify=y,
+        )
 
-    accuracy = accuracy_score(y_test, predictions)
+        # Model parameters
+        n_estimators = 200
 
-    print("Accuracy:", accuracy)
+        model = Pipeline([
+            ("encoder", OneHotEncoder(handle_unknown="ignore")),
+            ("classifier", RandomForestClassifier(
+                n_estimators=n_estimators,
+                random_state=random_state,
+            )),
+        ])
 
-    if accuracy < 0.90:
-        raise RuntimeError("Model accuracy is below 90%")
+        # Log parameters
+        mlflow.log_params({
+            "model_type": "RandomForestClassifier",
+            "n_estimators": n_estimators,
+            "random_state": random_state,
+            "test_size": test_size,
+            "stratify": True,
+            "accuracy_threshold": ACCURACY_THRESHOLD,
+        })
 
-    print(classification_report(y_test, predictions))
+        # Log dataset information
+        mlflow.log_metrics({
+            "dataset_rows": len(df),
+            "dataset_columns": len(COLUMNS) - 1,
+            "missing_values": int(df.isnull().sum().sum()),
+        })
 
-    model_dir = BASE_DIR / "models"
-    model_dir.mkdir(exist_ok=True)
+        # Train model
+        model.fit(X_train, y_train)
 
-    joblib.dump(model, model_dir / "car_model.joblib")
+        # Predictions
+        predictions = model.predict(X_test)
 
-    print("Model saved successfully!")
+        # Evaluation metrics
+        accuracy = accuracy_score(y_test, predictions)
+        macro_f1 = f1_score(y_test, predictions, average="macro")
+        weighted_f1 = f1_score(y_test, predictions, average="weighted")
+
+        print("Accuracy:", accuracy)
+        print("Macro F1:", macro_f1)
+        print("Weighted F1:", weighted_f1)
+
+        print(classification_report(y_test, predictions))
+
+        # Log evaluation metrics
+        mlflow.log_metrics({
+            "accuracy": accuracy,
+            "macro_f1": macro_f1,
+            "weighted_f1": weighted_f1,
+        })
+
+        # Accuracy validation
+        if accuracy < ACCURACY_THRESHOLD:
+            raise RuntimeError("Model accuracy is below 90%")
+
+        # Save trained model
+        model_dir = BASE_DIR / "models"
+        model_dir.mkdir(exist_ok=True)
+
+        model_path = model_dir / "car_model.joblib"
+        joblib.dump(model, model_path)
+
+        # Log model file as MLflow artifact
+        mlflow.log_artifact(
+            str(model_path),
+            artifact_path="model_files",
+        )
+
+        print("Model saved successfully!")
+        print("MLflow run logged successfully!")
 
 
 if __name__ == "__main__":
