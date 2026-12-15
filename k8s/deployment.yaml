@@ -1,0 +1,42 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: car-evaluation-api
+  labels:
+    app: car-evaluation-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: car-evaluation-api
+  template:
+    metadata:
+      labels:
+        app: car-evaluation-api
+    spec:
+      containers:
+        - name: car-evaluation-api
+          image: ghcr.io/rbawaneh71-debug/mlops_project:a75d9cb
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
