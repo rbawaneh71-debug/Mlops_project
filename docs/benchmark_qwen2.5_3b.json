@@ -1,0 +1,166 @@
+{
+  "summary": {
+    "model": "qwen2.5:3b",
+    "total_tests": 4,
+    "passed_tests": 4,
+    "failed_tests": 0,
+    "pass_rate_percent": 100.0,
+    "english_pass_rate_percent": 100.0,
+    "arabic_pass_rate_percent": 100.0,
+    "average_latency_seconds": 12.716
+  },
+  "results": [
+    {
+      "test": "English Incomplete",
+      "language": "English",
+      "model": "qwen2.5:3b",
+      "passed": true,
+      "latency_seconds": 21.02,
+      "input_tokens": 356,
+      "output_tokens": 44,
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "response": {
+        "status": "needs_input",
+        "missing": [
+          "maint",
+          "doors",
+          "persons",
+          "lug_boot"
+        ],
+        "features": {
+          "buying": "low",
+          "maint": null,
+          "doors": null,
+          "persons": null,
+          "lug_boot": null,
+          "safety": "high"
+        },
+        "answer": "Missing attributes: maint, doors, persons, lug_boot / يرجى إدخال الخصائص الناقصة",
+        "usage": {
+          "input_tokens": 356,
+          "output_tokens": 44
+        },
+        "model": "qwen2.5:3b"
+      }
+    },
+    {
+      "test": "Arabic Incomplete",
+      "language": "Arabic",
+      "model": "qwen2.5:3b",
+      "passed": true,
+      "latency_seconds": 8.444,
+      "input_tokens": 363,
+      "output_tokens": 44,
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "response": {
+        "status": "needs_input",
+        "missing": [
+          "maint",
+          "doors",
+          "persons",
+          "lug_boot"
+        ],
+        "features": {
+          "buying": "low",
+          "maint": null,
+          "doors": null,
+          "persons": null,
+          "lug_boot": null,
+          "safety": "high"
+        },
+        "answer": "Missing attributes: maint, doors, persons, lug_boot / يرجى إدخال الخصائص الناقصة",
+        "usage": {
+          "input_tokens": 363,
+          "output_tokens": 44
+        },
+        "model": "qwen2.5:3b"
+      }
+    },
+    {
+      "test": "English Complete",
+      "language": "English",
+      "model": "qwen2.5:3b",
+      "passed": true,
+      "latency_seconds": 10.631,
+      "input_tokens": 374,
+      "output_tokens": 48,
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "response": {
+        "status": "ok",
+        "features": {
+          "buying": "low",
+          "maint": "low",
+          "doors": "4",
+          "persons": "4",
+          "lug_boot": "big",
+          "safety": "high"
+        },
+        "prediction": "vgood",
+        "confidence": 0.765,
+        "answer": "جيدة جداً / Very good — confidence: 76.5%",
+        "usage": {
+          "input_tokens": 374,
+          "output_tokens": 48
+        },
+        "model": "qwen2.5:3b"
+      }
+    },
+    {
+      "test": "Arabic Complete",
+      "language": "Arabic",
+      "model": "qwen2.5:3b",
+      "passed": true,
+      "latency_seconds": 10.768,
+      "input_tokens": 392,
+      "output_tokens": 48,
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "response": {
+        "status": "ok",
+        "features": {
+          "buying": "low",
+          "maint": "low",
+          "doors": "4",
+          "persons": "4",
+          "lug_boot": "big",
+          "safety": "high"
+        },
+        "prediction": "vgood",
+        "confidence": 0.765,
+        "answer": "جيدة جداً / Very good — confidence: 76.5%",
+        "usage": {
+          "input_tokens": 392,
+          "output_tokens": 48
+        },
+        "model": "qwen2.5:3b"
+      }
+    }
+  ]
+}

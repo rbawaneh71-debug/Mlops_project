@@ -205,3 +205,21 @@ Kubernetes resources are managed using Kustomize. No Argo CD or Flux continuous 
 - [x] Runbook
 - [x] Architecture diagram
 - [x] Cost analysis
+## Part 2 - Student 1: LLM Serving and Agent Integration
+
+- Selected model: qwen2.5:3b (academic use).
+- Both evaluated models passed all four bilingual benchmark tests.
+- Selected model average latency: 12.716 seconds.
+- Agent API: POST /agent/chat
+- Swagger UI: http://localhost:8003/docs
+
+### Documentation
+
+- [Setup Guide](docs/STUDENT1_SETUP.md)
+- [Model Selection](docs/MODEL_SELECTION.md)
+- [3B Benchmark](docs/benchmark_qwen2.5_3b.json)
+- [7B Benchmark](docs/benchmark_qwen2.5_7b.json)
+
+Docker Compose was used to reduce local infrastructure overhead.
+Available Docker memory: 7.604 GiB.
+Minikube memory constraints and Lab 6 alignment remain unverified.
