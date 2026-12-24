@@ -1,8 +1,7 @@
 
-# -*- coding: utf-8 -*-
 
-import time
 import json
+import time
 from pathlib import Path
 
 import httpx
@@ -150,7 +149,7 @@ with httpx.Client(timeout=180) as client:
             print(f"Latency: {latency:.2f} seconds")
             print("RESULT:", "PASS" if passed else "FAIL")
 
-        except Exception as error:
+        except (httpx.HTTPError, ValueError, TypeError) as error:
 
             results.append({
                 "test": test["name"],
