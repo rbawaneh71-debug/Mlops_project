@@ -1,9 +1,12 @@
+
 import os
 from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from agent.guardrails import inspect_message
 
 app = FastAPI(title="Car Evaluation AI Agent")
 
@@ -108,6 +111,20 @@ def health():
 @app.post('/agent/chat')
 def chat(request: Request):
 
+    # Step 0: Apply guardrails before calling Ollama
+    guardrail_result = inspect_message(request.message)
+
+    if not guardrail_result.allowed:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                'message': 'Input rejected by guardrails',
+                'reasons': guardrail_result.reasons
+            }
+        )
+
+    sanitized_message = guardrail_result.sanitized_message
+
     model = os.getenv('OLLAMA_MODEL', 'qwen2.5:3b')
 
     try:
@@ -131,7 +148,7 @@ def chat(request: Request):
                         },
                         {
                             'role': 'user',
-                            'content': request.message
+                            'content': sanitized_message
                         }
                     ]
                 }

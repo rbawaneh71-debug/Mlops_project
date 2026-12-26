@@ -2,7 +2,6 @@
 import re
 from dataclasses import dataclass
 
-
 MAX_INPUT_LENGTH = 2000
 
 INJECTION_PATTERNS = [

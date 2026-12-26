@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 
 from agent.main import app
 
-
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN_SET_PATH = ROOT / "tests" / "golden_set.json"
 

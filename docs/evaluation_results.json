@@ -8,7 +8,7 @@
     "arabic_pass_rate": 100.0,
     "feature_accuracy": 100.0,
     "tool_call_success_rate": 100.0,
-    "average_latency_seconds": 4.994,
+    "average_latency_seconds": 4.355,
     "total_input_tokens": 1485,
     "total_output_tokens": 184
   },
@@ -28,7 +28,7 @@
       "feature_correct": true,
       "status_correct": true,
       "tool_success": true,
-      "latency_seconds": 3.762,
+      "latency_seconds": 3.26,
       "input_tokens": 356,
       "output_tokens": 44,
       "expected_features": {
@@ -57,7 +57,7 @@
       "feature_correct": true,
       "status_correct": true,
       "tool_success": true,
-      "latency_seconds": 3.675,
+      "latency_seconds": 3.348,
       "input_tokens": 363,
       "output_tokens": 44,
       "expected_features": {
@@ -86,7 +86,7 @@
       "feature_correct": true,
       "status_correct": true,
       "tool_success": true,
-      "latency_seconds": 6.086,
+      "latency_seconds": 5.364,
       "input_tokens": 374,
       "output_tokens": 48,
       "expected_features": {
@@ -115,7 +115,7 @@
       "feature_correct": true,
       "status_correct": true,
       "tool_success": true,
-      "latency_seconds": 6.451,
+      "latency_seconds": 5.449,
       "input_tokens": 392,
       "output_tokens": 48,
       "expected_features": {
