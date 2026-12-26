@@ -1,0 +1,72 @@
+
+{
+  "version": "1.0",
+  "description": "Bilingual Golden Set for Car Evaluation Agent",
+  "acceptance_thresholds": {
+    "overall_pass_rate": 100,
+    "english_pass_rate": 100,
+    "arabic_pass_rate": 100,
+    "feature_accuracy": 100,
+    "tool_call_success_rate": 100
+  },
+  "tests": [
+    {
+      "id": "EN-001",
+      "language": "English",
+      "message": "The car has a low buying price and high safety.",
+      "expected_status": "needs_input",
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      }
+    },
+    {
+      "id": "AR-001",
+      "language": "Arabic",
+      "message": "عندي سيارة سعرها منخفض ومستوى الأمان فيها مرتفع",
+      "expected_status": "needs_input",
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      }
+    },
+    {
+      "id": "EN-002",
+      "language": "English",
+      "message": "The car has a low buying price, low maintenance cost, 4 doors, capacity for 4 persons, big luggage boot and high safety.",
+      "expected_status": "ok",
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "expected_prediction": "vgood"
+    },
+    {
+      "id": "AR-002",
+      "language": "Arabic",
+      "message": "سيارة سعر شرائها منخفض وتكلفة صيانتها منخفضة ولها 4 أبواب وتتسع لأربعة أشخاص وصندوق أمتعة كبير ومستوى أمان مرتفع",
+      "expected_status": "ok",
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "expected_prediction": "vgood"
+    }
+  ]
+}
