@@ -1,0 +1,141 @@
+{
+  "metrics": {
+    "total_tests": 4,
+    "passed_tests": 4,
+    "failed_tests": 0,
+    "overall_pass_rate": 100.0,
+    "english_pass_rate": 100.0,
+    "arabic_pass_rate": 100.0,
+    "feature_accuracy": 100.0,
+    "tool_call_success_rate": 100.0,
+    "average_latency_seconds": 6.181,
+    "total_input_tokens": 1485,
+    "total_output_tokens": 184
+  },
+  "acceptance_checks": {
+    "overall_pass_rate": true,
+    "english_pass_rate": true,
+    "arabic_pass_rate": true,
+    "feature_accuracy": true,
+    "tool_call_success_rate": true
+  },
+  "accepted": true,
+  "results": [
+    {
+      "id": "EN-001",
+      "language": "English",
+      "passed": true,
+      "feature_correct": true,
+      "status_correct": true,
+      "tool_success": true,
+      "latency_seconds": 10.63,
+      "input_tokens": 356,
+      "output_tokens": 44,
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "actual_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "actual_status": "needs_input",
+      "actual_prediction": null
+    },
+    {
+      "id": "AR-001",
+      "language": "Arabic",
+      "passed": true,
+      "feature_correct": true,
+      "status_correct": true,
+      "tool_success": true,
+      "latency_seconds": 3.104,
+      "input_tokens": 363,
+      "output_tokens": 44,
+      "expected_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "actual_features": {
+        "buying": "low",
+        "maint": null,
+        "doors": null,
+        "persons": null,
+        "lug_boot": null,
+        "safety": "high"
+      },
+      "actual_status": "needs_input",
+      "actual_prediction": null
+    },
+    {
+      "id": "EN-002",
+      "language": "English",
+      "passed": true,
+      "feature_correct": true,
+      "status_correct": true,
+      "tool_success": true,
+      "latency_seconds": 5.438,
+      "input_tokens": 374,
+      "output_tokens": 48,
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "actual_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "actual_status": "ok",
+      "actual_prediction": "vgood"
+    },
+    {
+      "id": "AR-002",
+      "language": "Arabic",
+      "passed": true,
+      "feature_correct": true,
+      "status_correct": true,
+      "tool_success": true,
+      "latency_seconds": 5.55,
+      "input_tokens": 392,
+      "output_tokens": 48,
+      "expected_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "actual_features": {
+        "buying": "low",
+        "maint": "low",
+        "doors": "4",
+        "persons": "4",
+        "lug_boot": "big",
+        "safety": "high"
+      },
+      "actual_status": "ok",
+      "actual_prediction": "vgood"
+    }
+  ]
+}
