@@ -1,6 +1,6 @@
 # Car Evaluation ML Service
 
-![CI](https://github.com/rbawaneh71-debug/Mlops_project/actions/workflows/ci.yml/badge.svg?branch=main)
+[![CI](https://github.com/rbawaneh71-debug/Mlops_project/actions/workflows/ci.yml/badge.svg)](https://github.com/rbawaneh71-debug/Mlops_project/actions)
 
 ## Project Overview
 
@@ -15,8 +15,7 @@ Developed for AI381 - Machine Learning Operations.
 - **Input features:** 6
 - **Missing values:** 0
 - **Classes:** unacc, acc, good, vgood
-
-Dataset source: https://archive.ics.uci.edu/dataset/19/car+evaluation
+- **Dataset source:** https://archive.ics.uci.edu/dataset/19/car+evaluation
 
 ## Model Performance
 
@@ -40,9 +39,21 @@ API documentation: http://localhost:8000/docs
 
 ## Local Setup
 
+Install dependencies:
+
 ```bash
 python -m pip install -r requirements-dev.txt
+```
+
+Train the model:
+
+```bash
 python train.py
+```
+
+Run the API:
+
+```bash
 python -m uvicorn app.main:app --port 8000
 ```
 
@@ -71,7 +82,7 @@ Example response:
 }
 ```
 
-*The response above is an illustrative example.*
+The response above is an illustrative example.
 
 ## Testing
 
@@ -89,29 +100,29 @@ Tests cover API responses, input validation, model loading, edge cases, confiden
 
 ## Docker and Security
 
-- Multi-stage Docker build
-- Pinned Python 3.12.15 slim base image
-- Non-root runtime user (UID 10001)
-- Docker HEALTHCHECK
-- Separate runtime and development dependencies
-- Trivy vulnerability scanning
+- Multi-stage Docker build.
+- Pinned Python 3.12.15 slim base image.
+- Non-root runtime user (UID 10001).
+- Docker HEALTHCHECK.
+- Separate runtime and development dependencies.
+- Trivy vulnerability scanning.
 
 ## CI/CD Pipeline
 
-GitHub Actions runs automated validation when a pull request targets the `main` branch.
+GitHub Actions runs automated validation when a pull request targets the main branch.
 
 The validation pipeline performs:
 
-1. Dependency installation
-2. Ruff linting
-3. Model training and quality validation
-4. Automated testing
+- Dependency installation.
+- Ruff linting.
+- Model training and quality validation.
+- Automated testing.
 
-When changes are pushed to `main`, the pipeline additionally performs:
+When changes are pushed to main, the pipeline additionally performs:
 
-5. Docker image build
-6. Trivy security scan
-7. Image publishing to GitHub Container Registry (GHCR)
+- Docker image build.
+- Trivy security scan.
+- Image publishing to GitHub Container Registry (GHCR).
 
 Docker images are tagged with the short Git commit SHA. Third-party GitHub Actions are pinned to full commit SHAs.
 
@@ -121,10 +132,10 @@ MLflow tracks model training experiments locally.
 
 Tracked information includes:
 
-- Model parameters and training configuration
-- Dataset information
-- Accuracy, macro F1-score, and weighted F1-score
-- Trained model artifact
+- Model parameters and training configuration.
+- Dataset information.
+- Accuracy, macro F1-score, and weighted F1-score.
+- Trained model artifact.
 
 The tracking database uses local SQLite.
 
@@ -150,9 +161,67 @@ The script approves the model when its accuracy is at least 0.90. Otherwise, pro
 
 This is an initial quality gate; automated deployment to a model registry or production environment is not configured.
 
-## Kubernetes Deployment
+---
 
-The application can be deployed locally using Minikube and Kustomize.
+# Part 2 - Student 1: LLM Serving and Agent Integration
+
+## Model Selection
+
+Selected model: `qwen2.5:3b` (academic use).
+
+Both evaluated models passed all four bilingual benchmark tests.
+
+Selected model average latency: 12.716 seconds.
+
+## Agent API
+
+The AI Agent provides a conversational interface for car evaluation.
+
+- **Endpoint:** `POST /agent/chat`
+- **Health endpoint:** `GET /health`
+- **Swagger UI:** http://localhost:8002/docs
+- **Selected model:** Qwen 2.5 3B served through Ollama.
+
+The agent extracts the six car evaluation features from user messages, identifies missing information, and communicates with the Prediction API to obtain a prediction.
+
+The integration was tested successfully, including feature extraction and prediction responses.
+
+## Documentation
+
+- Setup Guide
+- Model Selection
+- 3B Benchmark
+- 7B Benchmark
+
+---
+
+# Part 3 - Student 3: Kubernetes Deployment and GitOps
+
+This part focuses on container orchestration, Kubernetes deployment, and GitOps-based management of application resources.
+
+## Responsibilities
+
+- Preparing and configuring Kubernetes manifests.
+- Deploying the application on Minikube.
+- Configuring Argo CD and connecting it to the GitHub repository.
+- Validating Kubernetes manifests and verifying successful synchronization.
+- Documenting deployment commands and operational procedures.
+
+## Kubernetes Manifests
+
+The Kubernetes deployment uses Kustomize to manage application resources.
+
+The configuration includes:
+
+| File | Description |
+|---|---|
+| `deployment.yaml` | Car Evaluation API Deployment |
+| `service.yaml` | Car Evaluation API Service |
+| `agent-deployment.yaml` | AI Agent Deployment |
+| `agent-service.yaml` | AI Agent Service |
+| `kustomization.yaml` | Kustomize resource configuration |
+
+## Minikube Deployment
 
 Start Minikube:
 
@@ -160,35 +229,96 @@ Start Minikube:
 minikube start --driver=docker
 ```
 
-Apply Kubernetes resources:
+Validate the Kubernetes manifests:
+
+```bash
+kubectl kustomize k8s/
+```
+
+Apply the Kubernetes resources:
 
 ```bash
 kubectl apply -k k8s/
 ```
 
-Check deployment status:
+Check deployments, pods, and services:
 
 ```bash
-kubectl get pods
-kubectl get deployments,services
-kubectl rollout status deployment/car-evaluation-api
+kubectl get deployments,pods,services -n default
 ```
 
-Access the service:
+Check rollout status:
 
 ```bash
-kubectl port-forward service/car-evaluation-service 8001:8000
+kubectl rollout status deployment/car-evaluation-api -n default
+kubectl rollout status deployment/car-evaluation-agent -n default
+```
+
+## Accessing the Services
+
+### Car Evaluation API
+
+```bash
+kubectl port-forward service/car-evaluation-service 8001:8000 -n default
 ```
 
 Health check:
 
 ```bash
-curl http://127.0.0.1:8001/health
+curl http://localhost:8001/health
 ```
 
-The application was tested successfully on Minikube, including health checks and prediction requests.
+### AI Agent
 
-Kubernetes resources are managed using Kustomize. No Argo CD or Flux continuous reconciliation controller is currently configured.
+```bash
+kubectl port-forward service/car-evaluation-agent-service 8002:8002 -n default
+```
+
+Health check:
+
+```bash
+curl http://localhost:8002/health
+```
+
+## Argo CD and GitOps
+
+Argo CD is configured to monitor the project's GitHub repository and manage the Kubernetes resources using GitOps.
+
+**Argo CD configuration:**
+
+- Application: `car-evaluation-gitops`
+- Repository: `https://github.com/rbawaneh71-debug/Mlops_project.git`
+- Branch: `student2/evaluation-guardrails`
+- Application path: `k8s/`
+- Destination namespace: `default`
+
+Synchronization is triggered manually through the Argo CD dashboard.
+
+Check the application status:
+
+```bash
+kubectl get application car-evaluation-gitops -n argocd
+```
+
+## Deployment Verification
+
+The deployment was successfully verified on Minikube.
+
+Verified results:
+
+- Car Evaluation API Deployment: 1/1 Ready.
+- AI Agent Deployment: 1/1 Ready.
+- API Pod: Running.
+- AI Agent Pod: Running.
+- Agent health check: Passed.
+- Agent chat endpoint: Successfully tested.
+- Prediction API integration: Successful.
+- Argo CD Sync Status: Synced.
+- Argo CD Health Status: Healthy.
+
+The AI Agent successfully extracts car features, communicates with the Prediction API, and returns a prediction using the Qwen 2.5 3B model served through Ollama.
+
+---
 
 ## Project Documentation
 
@@ -198,28 +328,19 @@ Kubernetes resources are managed using Kustomize. No Argo CD or Flux continuous 
 
 ## Project Status
 
-- [x] MLflow experiment tracking
-- [x] Model promotion gate
-- [x] Minikube deployment
-- [x] Kubernetes and Kustomize manifests
-- [x] Runbook
-- [x] Architecture diagram
-- [x] Cost analysis
-## Part 2 - Student 1: LLM Serving and Agent Integration
+- [x] MLflow experiment tracking.
+- [x] Model promotion gate.
+- [x] Minikube deployment.
+- [x] Kubernetes and Kustomize manifests.
+- [x] Runbook.
+- [x] Architecture diagram.
+- [x] Cost analysis.
+- [x] AI Agent integration.
+- [x] Argo CD GitOps configuration.
+- [x] Kubernetes deployment verification.
 
-- Selected model: qwen2.5:3b (academic use).
-- Both evaluated models passed all four bilingual benchmark tests.
-- Selected model average latency: 12.716 seconds.
-- Agent API: POST /agent/chat
-- Swagger UI: http://localhost:8003/docs
+## Infrastructure Notes
 
-### Documentation
+Docker Compose was used to reduce local infrastructure overhead during the LLM serving and agent integration work.
 
-- [Setup Guide](docs/STUDENT1_SETUP.md)
-- [Model Selection](docs/MODEL_SELECTION.md)
-- [3B Benchmark](docs/benchmark_qwen2.5_3b.json)
-- [7B Benchmark](docs/benchmark_qwen2.5_7b.json)
-
-Docker Compose was used to reduce local infrastructure overhead.
-Available Docker memory: 7.604 GiB.
-Minikube memory constraints and Lab 6 alignment remain unverified.
+The Kubernetes deployment was subsequently tested on Minikube, including the API and AI Agent deployments, health checks, prediction integration, and Argo CD synchronization.
