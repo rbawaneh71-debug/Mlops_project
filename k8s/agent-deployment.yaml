@@ -1,0 +1,46 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: car-evaluation-agent
+  labels:
+    app: car-evaluation-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: car-evaluation-agent
+  template:
+    metadata:
+      labels:
+        app: car-evaluation-agent
+    spec:
+      containers:
+        - name: car-evaluation-agent
+          image: car-evaluation-agent:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8002
+          env:
+            - name: OLLAMA_URL
+              value: "http://192.168.65.254:11434"
+            - name: PREDICT_URL
+              value: "http://car-evaluation-service:8000/predict"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
