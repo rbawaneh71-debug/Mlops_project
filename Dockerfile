@@ -29,6 +29,7 @@ WORKDIR /app
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder /build/models models/
 COPY app/ app/
+COPY observability/ observability/
 
 USER 10001
 

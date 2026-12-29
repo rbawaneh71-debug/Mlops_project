@@ -6,3 +6,7 @@ pydantic==2.14.4
 scikit-learn==1.10.0
 uvicorn==0.57.0
 mlflow==3.18.0
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+prometheus-client

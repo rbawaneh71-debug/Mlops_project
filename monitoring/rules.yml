@@ -1,0 +1,63 @@
+groups:
+  - name: mlops-alerts
+    rules:
+
+      - alert: ServiceDown
+        expr: up{job=~"agent|prediction-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service is unavailable"
+
+      - alert: HighErrorRate
+        expr: |
+          sum by(job) (rate(mlops_http_requests_total{status=~"5.."}[5m]))
+          /
+          sum by(job) (rate(mlops_http_requests_total{status=~"2..|5.."}[5m]))
+          > 0.05
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Server error rate exceeded 5%"
+
+      - alert: AvailabilitySLOBreach
+        expr: |
+          (
+            sum by(job) (increase(mlops_http_requests_total{status=~"2.."}[30d]))
+            /
+            sum by(job) (increase(mlops_http_requests_total{status=~"2..|5.."}[30d]))
+            < 0.99
+          )
+          and on(job)
+          (
+            sum by(job) (increase(mlops_http_requests_total{status=~"2..|5.."}[30d])) >= 20
+          )
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Availability below 99%"
+
+      - alert: LatencySLOBreach
+        expr: |
+          (
+            (
+              sum by(job) (increase(mlops_http_request_duration_seconds_bucket{job="prediction-api",status_class=~"2xx|5xx",le="0.5"}[30d]))
+              or
+              sum by(job) (increase(mlops_http_request_duration_seconds_bucket{job="agent",status_class=~"2xx|5xx",le=~"30|30[.]0"}[30d]))
+            )
+            /
+            sum by(job) (increase(mlops_http_request_duration_seconds_count{status_class=~"2xx|5xx"}[30d]))
+            < 0.95
+          )
+          and on(job)
+          (
+            sum by(job) (increase(mlops_http_requests_total{status=~"2..|5.."}[30d])) >= 20
+          )
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latency SLO breached"

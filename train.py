@@ -1,4 +1,4 @@
-
+import json
 from pathlib import Path
 
 import joblib
@@ -9,6 +9,7 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -97,7 +98,11 @@ def train():
         # Evaluation metrics
         accuracy = accuracy_score(y_test, predictions)
         macro_f1 = f1_score(y_test, predictions, average="macro")
-        weighted_f1 = f1_score(y_test, predictions, average="weighted")
+        weighted_f1 = f1_score(
+            y_test,
+            predictions,
+            average="weighted"
+        )
 
         print("Accuracy:", accuracy)
         print("Macro F1:", macro_f1)
@@ -123,6 +128,27 @@ def train():
         model_path = model_dir / "car_model.joblib"
         joblib.dump(model, model_path)
 
+        # Create Data Drift Baseline
+        baseline = {
+            feature: X_train[feature].value_counts(
+                normalize=True
+            ).to_dict()
+            for feature in X_train.columns
+        }
+
+        baseline_path = model_dir / "drift_baseline.json"
+
+        baseline_path.write_text(
+            json.dumps(baseline, indent=2),
+            encoding="utf-8"
+        )
+
+        # Log drift baseline to MLflow
+        mlflow.log_artifact(
+            str(baseline_path),
+            artifact_path="model_files"
+        )
+
         # Log model file as MLflow artifact
         mlflow.log_artifact(
             str(model_path),
@@ -130,6 +156,7 @@ def train():
         )
 
         print("Model saved successfully!")
+        print("Drift baseline saved successfully!")
         print("MLflow run logged successfully!")
 
 

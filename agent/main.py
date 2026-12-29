@@ -1,14 +1,33 @@
-
 import os
 from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from prometheus_client import Counter
 
 from agent.guardrails import inspect_message
+from observability.metrics import ServiceMetrics
+from observability.tracing import setup_tracing
+from opentelemetry.trace import SpanKind
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
 
 app = FastAPI(title="Car Evaluation AI Agent")
+
+tracer = setup_tracing("car-evaluation-agent")
+
+metrics = ServiceMetrics(app, "/agent/chat")
+
+token_counter = Counter(
+    "mlops_llm_tokens_total",
+    "Total LLM tokens consumed",
+    ["direction"],
+    registry=metrics.registry
+)
+
+token_counter.labels("input")
+token_counter.labels("output")
 
 
 class CarFeatures(BaseModel):
@@ -111,7 +130,17 @@ def health():
 @app.post('/agent/chat')
 def chat(request: Request):
 
-    # Step 0: Apply guardrails before calling Ollama
+    with tracer.start_as_current_span(
+        "POST /agent/chat",
+        kind=SpanKind.SERVER
+    ):
+        return handle_chat(request)
+
+
+def handle_chat(request: Request):
+
+    # Step 0: Apply guardrails
+
     guardrail_result = inspect_message(request.message)
 
     if not guardrail_result.allowed:
@@ -128,45 +157,81 @@ def chat(request: Request):
     model = os.getenv('OLLAMA_MODEL', 'qwen2.5:3b')
 
     try:
+
         with httpx.Client(timeout=120) as client:
 
             # Step 1: Extract features using Ollama
-            response = client.post(
-                os.getenv(
-                    'OLLAMA_URL',
-                    'http://localhost:11434'
-                ).rstrip('/') + '/api/chat',
-                json={
-                    'model': model,
-                    'stream': False,
-                    'format': Extraction.model_json_schema(),
-                    'options': {'temperature': 0},
-                    'messages': [
-                        {
-                            'role': 'system',
-                            'content': SYSTEM
-                        },
-                        {
-                            'role': 'user',
-                            'content': sanitized_message
-                        }
-                    ]
+
+            with tracer.start_as_current_span(
+                "llm.ollama",
+                kind=SpanKind.CLIENT
+            ) as span:
+
+                span.set_attribute(
+                    "gen_ai.request.model",
+                    model
+                )
+
+                response = client.post(
+                    os.getenv(
+                        'OLLAMA_URL',
+                        'http://localhost:11434'
+                    ).rstrip('/') + '/api/chat',
+                    json={
+                        'model': model,
+                        'stream': False,
+                        'format': Extraction.model_json_schema(),
+                        'options': {'temperature': 0},
+                        'messages': [
+                            {
+                                'role': 'system',
+                                'content': SYSTEM
+                            },
+                            {
+                                'role': 'user',
+                                'content': sanitized_message
+                            }
+                        ]
+                    }
+                )
+
+                response.raise_for_status()
+
+                raw = response.json()
+
+                usage = {
+                    'input_tokens': raw.get('prompt_eval_count'),
+                    'output_tokens': raw.get('eval_count')
                 }
-            )
 
-            response.raise_for_status()
-            raw = response.json()
+                # Record Prometheus token metrics
 
-            extracted = Extraction.model_validate_json(
-                raw['message']['content']
-            )
+                for direction in ("input", "output"):
+                    value = usage.get(f"{direction}_tokens")
 
-            usage = {
-                'input_tokens': raw.get('prompt_eval_count'),
-                'output_tokens': raw.get('eval_count')
-            }
+                    if isinstance(value, int) and value >= 0:
+                        token_counter.labels(direction).inc(value)
+
+                # Record OpenTelemetry token attributes
+
+                if usage['input_tokens'] is not None:
+                    span.set_attribute(
+                        "gen_ai.usage.input_tokens",
+                        usage['input_tokens']
+                    )
+
+                if usage['output_tokens'] is not None:
+                    span.set_attribute(
+                        "gen_ai.usage.output_tokens",
+                        usage['output_tokens']
+                    )
+
+                extracted = Extraction.model_validate_json(
+                    raw['message']['content']
+                )
 
             # Step 2: Detect missing attributes
+
             features = extracted.model_dump()
 
             missing = [
@@ -176,6 +241,7 @@ def chat(request: Request):
             ]
 
             # Step 3: Ask for missing information
+
             if missing:
                 return {
                     'status': 'needs_input',
@@ -191,26 +257,39 @@ def chat(request: Request):
                 }
 
             # Step 4: Validate complete features
+
             features = CarFeatures.model_validate(
                 features
             ).model_dump()
 
-            # Step 5: Call Part 1 prediction API
-            result = client.post(
-                os.getenv(
-                    'PREDICT_URL',
-                    'http://localhost:8000/predict'
-                ),
-                json=features
-            )
+            # Step 5: Call prediction API
 
-            result.raise_for_status()
+            with tracer.start_as_current_span(
+                "predict.call",
+                kind=SpanKind.CLIENT
+            ):
 
-            prediction = Prediction.model_validate(
-                result.json()
-            )
+                headers = {}
+
+                TraceContextTextMapPropagator().inject(headers)
+
+                result = client.post(
+                    os.getenv(
+                        'PREDICT_URL',
+                        'http://localhost:8000/predict'
+                    ),
+                    json=features,
+                    headers=headers
+                )
+
+                result.raise_for_status()
+
+                prediction = Prediction.model_validate(
+                    result.json()
+                )
 
     except httpx.TimeoutException as exc:
+
         raise HTTPException(
             504,
             'Upstream timeout'
@@ -222,12 +301,14 @@ def chat(request: Request):
         KeyError,
         ValueError
     ) as exc:
+
         raise HTTPException(
             502,
             'Invalid or unavailable upstream response'
         ) from exc
 
     # Step 6: Return bilingual prediction
+
     labels = {
         'unacc': 'غير مقبولة / Unacceptable',
         'acc': 'مقبولة / Acceptable',
