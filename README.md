@@ -320,6 +320,178 @@ The AI Agent successfully extracts car features, communicates with the Predictio
 
 ---
 
+---
+
+# Observability and Monitoring
+
+The project integrates distributed tracing, real-time monitoring,
+data drift detection, Service Level Objectives (SLOs), and alerting
+to improve system reliability and support fault diagnosis.
+
+## Technologies Used
+
+- OpenTelemetry: Distributed tracing.
+- Jaeger: Trace visualization and analysis.
+- Prometheus: Metrics collection and alerting.
+- Grafana: Monitoring dashboards.
+- Docker Compose: Monitoring infrastructure deployment.
+
+## 1. Distributed Tracing
+
+OpenTelemetry instruments the AI Agent, Ollama LLM calls,
+and the Prediction API.
+
+Trace context is propagated between services to provide a
+single end-to-end distributed trace.
+
+The complete request contains five spans:
+
+- POST /agent/chat
+- llm.ollama
+- predict.call
+- POST /predict
+- model.predict
+
+Retrieval tracing is not applicable because the project does
+not include a RAG or vector database component.
+
+## 2. Prometheus Metrics
+
+Both application services expose a `/metrics` endpoint.
+
+The monitoring system collects:
+
+| Metric | Description |
+|---|---|
+| Traffic | HTTP requests per second |
+| Latency | 95th percentile request duration |
+| Errors | HTTP server error rate |
+| Saturation | Number of in-flight requests |
+| LLM Tokens | Input and output token consumption |
+| Data Drift | Changes in input feature distributions |
+
+Prometheus collects metrics every five seconds.
+
+## 3. Grafana Dashboard
+
+The Grafana dashboard provides visualization of the Golden
+Signals, LLM token consumption, data drift, service health,
+SLO performance, and firing alerts.
+
+The dashboard configuration is available in:
+
+`monitoring/Car_Evaluation_Dashboard.json`
+
+## 4. Data Drift Detection
+
+A reference distribution is generated from the training dataset
+and saved as `models/drift_baseline.json`.
+
+The reference is also recorded as an MLflow artifact.
+
+Total Variation Distance (TVD) is used to compare incoming
+categorical feature distributions with training distributions.
+
+- Monitoring window: 5 minutes.
+- Minimum sample count: 20 observations per feature.
+- Demonstration warning threshold: TVD > 0.25.
+
+Input drift indicates distribution changes and does not directly
+establish a reduction in model accuracy.
+
+## 5. Service Level Objectives (SLOs)
+
+| Objective | Target |
+|---|---|
+| Service Availability | 99% |
+| Prediction API Latency | 95% of eligible requests within 500 ms |
+| Agent Latency | 95% of eligible requests within 30 seconds |
+
+The SLO evaluation window is 30 days, using the available
+monitoring history.
+
+## 6. Alerts
+
+Prometheus alerting rules are defined in `monitoring/rules.yml`.
+
+- ServiceDown
+- HighErrorRate
+- AvailabilitySLOBreach
+- LatencySLOBreach
+
+Alerts can be inspected in the Prometheus Alerts interface.
+
+## 7. Fault Scenario
+
+A fault scenario was conducted by stopping the Prediction API
+while keeping the Agent and monitoring services running.
+
+The monitoring system captured the failed upstream request
+and service unavailability. The Prediction API was restarted,
+and both services returned to the UP state.
+
+## 8. Running the Monitoring System
+
+Install the required dependencies:
+
+```bash
+pip install -r requirements.txt -r agent/requirements.txt
+python train.py
+```
+
+Start Jaeger (first run):
+
+```bash
+docker run -d --name jaeger -e COLLECTOR_OTLP_ENABLED=true -p 16686:16686 -p 4318:4318 jaegertracing/all-in-one:1.62.0
+```
+
+Start Ollama:
+
+```bash
+docker compose -f llm/docker-compose.yml up -d
+docker compose -f llm/docker-compose.yml exec ollama ollama pull qwen2.5:3b
+```
+
+Run the application services in separate terminals:
+
+```bash
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+```bash
+python -m uvicorn agent.main:app --host 0.0.0.0 --port 8002
+```
+
+Start Prometheus and Grafana:
+
+```bash
+docker compose -f monitoring/docker-compose.yml up -d
+```
+
+Add Prometheus as a Grafana data source using
+`http://prometheus:9090`, then import the dashboard JSON.
+
+## 9. Demo Traffic
+
+```bash
+python monitoring/demo_traffic.py baseline
+python monitoring/demo_traffic.py agent
+python monitoring/demo_traffic.py drift
+```
+
+## 10. Monitoring Interfaces
+
+| Service | URL |
+|---|---|
+| Jaeger | http://localhost:16686 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+| Prediction Metrics | http://localhost:8000/metrics |
+| Agent Metrics | http://localhost:8002/metrics |
+| Prometheus Alerts | http://localhost:9090/alerts |
+
+---
+
 ## Project Documentation
 
 - `RUNBOOK.md`: Operational instructions and troubleshooting.
